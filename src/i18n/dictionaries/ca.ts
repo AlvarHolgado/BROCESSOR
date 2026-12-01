@@ -17,6 +17,19 @@ export const ca = {
     completePreviousSteps: 'Completa les dades dels passos anteriors per continuar.',
     /** "Taxa Anual Equivalent" abbreviation — kept as "TAE" for CAT/ES since it's the Spanish-regulated product's own term, translated to "APR" for EN to match that market's convention. */
     taeAbbreviation: 'TAE',
+    /** Compact "4/8" form of stepLabel for the one-line phone header. */
+    stepShortLabel: (step: number, total: number) => `${step}/${total}`,
+    /** Short name of each wizard step inside the shell — phone header + step menu. */
+    stepNames: {
+      2: 'Titulars',
+      3: 'Habitatge',
+      4: 'Banc',
+      5: 'Broker',
+      6: 'Amortització',
+      7: 'Informe',
+    } as Record<2 | 3 | 4 | 5 | 6 | 7, string>,
+    stepMenuAria: 'Canvia de pas de la simulació',
+    stepMenuTitle: 'Passos de la simulació',
   },
 
   languageSelect: {
@@ -646,6 +659,54 @@ export const ca = {
         'Moltes gràcies per confiar en BROSSESSOR per simular el teu finançament hipotecari. Esperem que aquest informe t’ajudi a prendre la decisió amb més seguretat.',
         'Moltes gràcies per confiar en BROSSESSOR per simular el vostre finançament hipotecari. Esperem que aquest informe us ajudi a prendre la decisió amb més seguretat.'
       ),
+  },
+  /** Strings only the phone layout needs (tabs, compact tiles, savings bar, comparison table, chat guide bar). */
+  mobile: {
+    bankTabsAria: 'Opció de banc',
+    bankTabLabels: {
+      BANK_BONIFIED: 'Bonificat',
+      BANK_NON_BONIFIED: 'Sense bonificar',
+      BROKER: 'Broker',
+    } as Record<'BANK_BONIFIED' | 'BANK_NON_BONIFIED' | 'BROKER', string>,
+    differenceSaving: (quota: string, cost: string) => `Amb bonificació: ${quota} menys de quota mensual i ${cost} menys de cost total.`,
+    differenceNone: 'Amb les dades actuals, la bonificació no redueix la quota ni el cost total.',
+    perMonthSuffix: '/mes',
+    contributionTileLabel: 'Aportació inicial',
+    contributionTileNote: 'Entrada + impostos + despeses',
+    loanTileNote: (ltv: string) => `LTV ${ltv}`,
+    tinTaeNote: (tae: string) => `TAE ${tae}`,
+    savingsAvailable: (amount: string) => `${amount} disponibles`,
+    savingsStepCosts: '1r · Impostos i formalització',
+    savingsStepDownPayment: '2n · Entrada coberta',
+    savingsBarAria: (costs: string, downPayment: string, shortfall: string) =>
+      `Estalvis destinats a impostos i formalització: ${costs}; a l’entrada: ${downPayment}; falten: ${shortfall}.`,
+    shortfallBanner: (amount: string) => `Amb aquesta opció falten ${amount} per cobrir l’entrada i els costos.`,
+    breakdownToggle: 'Desglossament de l’aportació',
+    variableToggle: 'Condicions del tipus variable',
+    strategyDetailsToggle: 'Condicions i estructura de l’operació',
+    comparisonTitle: 'Les tres opcions, d’un cop d’ull',
+    comparisonColumns: {
+      BANK_BONIFIED: 'Bonif.',
+      BANK_NON_BONIFIED: 'Sense',
+      BROKER: 'Broker',
+    } as Record<'BANK_BONIFIED' | 'BANK_NON_BONIFIED' | 'BROKER', string>,
+    comparisonRows: {
+      quota: 'Quota/mes',
+      ltv: 'LTV',
+      loan: 'Préstec',
+      contribution: 'Aportació',
+      shortfall: 'Falten',
+      totalCost: 'Cost total',
+    },
+    comparisonHint: 'Bonif. = banc bonificat · Sense = banc sense bonificar.',
+    chatTabsAria: 'Seccions de l’assistent',
+    chatTabChat: 'Xat',
+    chatTabSummary: 'Resum',
+    chatShowForm: 'Redueix l’assistent i mostra el formulari',
+    chatCloseAria: 'Tanca l’assistent',
+    chatGuideReopenAria: 'Torna a obrir la conversa amb l’Àlvar',
+    chatGuideFallback: 'Pregunta’m el que vulguis sobre la teva hipoteca.',
+    backToChat: 'Tornar a la conversa',
   },
 };
 

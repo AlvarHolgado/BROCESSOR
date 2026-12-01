@@ -18,7 +18,7 @@
  * text — see /i18n.
  */
 
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { useSavedSimulations } from '../hooks/useSavedSimulations';
 import { useSimulator, type SimulatorFormState } from '../hooks/useSimulator';
 import type { MortgagePathResult } from '../engine/simulate';
@@ -35,7 +35,7 @@ import { Screen5BrokerOffer } from './Screen5BrokerOffer';
 import { Screen6Amortization } from './Screen6Amortization';
 import { Screen7PdfDownload } from './Screen7PdfDownload';
 import { Screen8Closing } from './Screen8Closing';
-import { WizardShell } from './WizardShell';
+import { WizardShell, type ShellStep } from './WizardShell';
 
 type WizardStep = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8;
 
@@ -102,11 +102,33 @@ function MortgageWizardSteps() {
   const numberOfHolders = input?.numberOfHolders ?? (Number(values.numberOfHolders) || 1);
   const screen2LocallyValid = SCREEN_2_FIELDS.every((field) => !errors[field]);
 
+  // Furthest step reached so far: the step menu / progress shortcuts only offer steps already visited.
+  const [maxReachedStep, setMaxReachedStep] = useState<WizardStep>(0);
+  useEffect(() => {
+    setMaxReachedStep((previous) => (step > previous ? step : previous));
+  }, [step]);
+
+  const canSelectStep = (target: ShellStep) => {
+    if (target > maxReachedStep) {
+      return false;
+    }
+    if (target <= 2) {
+      return true;
+    }
+    if (target === 3) {
+      return screen2LocallyValid;
+    }
+    // Results screens need a fully valid form (same gate as Screen 3's Continue button).
+    return isValid && input !== null && output !== null;
+  };
+  const stepNavigation = { onStepSelect: (target: ShellStep) => setStep(target), canSelectStep };
+
   const goBack = () => setStep((current) => (current > 1 ? ((current - 1) as WizardStep) : current));
   const goForward = () => setStep((current) => (current < 8 ? ((current + 1) as WizardStep) : current));
   const restart = () => {
     reset();
     setAmortizationChannel('BANK_BONIFIED');
+    setMaxReachedStep(1);
     setStep(1);
   };
 
@@ -119,6 +141,7 @@ function MortgageWizardSteps() {
   } else if (step === 2) {
     content = (
       <WizardShell
+        {...stepNavigation}
         step={2}
         onBack={goBack}
         onContinue={goForward}
@@ -140,7 +163,7 @@ function MortgageWizardSteps() {
     );
   } else if (step === 3) {
     content = (
-      <WizardShell step={3} onBack={goBack} onContinue={goForward} continueLabel={t.common.continueDefault} continueDisabled={!isValid}>
+      <WizardShell {...stepNavigation} step={3} onBack={goBack} onContinue={goForward} continueLabel={t.common.continueDefault} continueDisabled={!isValid}>
         <Screen3PropertyFinancing values={values} errors={errors} numberOfHolders={numberOfHolders} setField={setField} />
       </WizardShell>
     );
@@ -155,19 +178,19 @@ function MortgageWizardSteps() {
     );
   } else if (step === 4) {
     content = (
-      <WizardShell step={4} onBack={goBack} onContinue={goForward} continueLabel={t.screen4.continueCta}>
+      <WizardShell {...stepNavigation} step={4} onBack={goBack} onContinue={goForward} continueLabel={t.screen4.continueCta}>
         <Screen4BankOffers input={input} output={output} />
       </WizardShell>
     );
   } else if (step === 5) {
     content = (
-      <WizardShell step={5} onBack={goBack} onContinue={goForward} continueLabel={t.screen5.continueCta}>
+      <WizardShell {...stepNavigation} step={5} onBack={goBack} onContinue={goForward} continueLabel={t.screen5.continueCta}>
         <Screen5BrokerOffer input={input} output={output} />
       </WizardShell>
     );
   } else if (step === 6) {
     content = (
-      <WizardShell step={6} onBack={goBack} onContinue={goForward} continueLabel={t.screen6.continueCta}>
+      <WizardShell {...stepNavigation} step={6} onBack={goBack} onContinue={goForward} continueLabel={t.screen6.continueCta}>
         <Screen6Amortization
           output={output}
           numberOfHolders={numberOfHolders}
@@ -178,7 +201,7 @@ function MortgageWizardSteps() {
     );
   } else if (step === 7) {
     content = (
-      <WizardShell step={7} onBack={goBack} onContinue={goForward} continueLabel={t.screen7.continueCta}>
+      <WizardShell {...stepNavigation} step={7} onBack={goBack} onContinue={goForward} continueLabel={t.screen7.continueCta}>
         <Screen7PdfDownload
           input={input}
           output={output}

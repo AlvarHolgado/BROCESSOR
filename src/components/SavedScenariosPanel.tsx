@@ -82,7 +82,7 @@ const deleteButtonStyle: CSSProperties = {
   borderRadius: '0.5rem',
   border: `1px solid ${COLORS.risk.RED.border}`,
   backgroundColor: 'transparent',
-  color: COLORS.risk.RED.text,
+  color: COLORS.error,
   cursor: 'pointer',
 };
 
@@ -125,7 +125,7 @@ export function SavedScenariosPanel({
   };
 
   return (
-    <fieldset style={sectionStyle}>
+    <fieldset className="saved-scenarios" style={sectionStyle}>
       <legend style={legendStyle}>{t.savedScenarios.legend}</legend>
 
       <div style={fieldGridStyle}>

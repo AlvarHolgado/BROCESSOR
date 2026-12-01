@@ -77,13 +77,13 @@ export function Screen1Welcome({ onStart }: Screen1WelcomeProps) {
   const { t } = useLanguage();
 
   return (
-    <div style={pageStyle}>
+    <div className="hero-page" style={pageStyle}>
       <HeroBackdrop />
       <div style={contentStyle}>
-        <h1 style={brandStyle}>{t.common.brand}</h1>
+        <h1 className="hero-brand" style={brandStyle}>{t.common.brand}</h1>
         <div style={brandHighlightBandStyle} aria-hidden="true" />
         <p style={subtitleStyle}>{t.screen1.subtitle}</p>
-        <button type="button" className="btn-pill" style={ctaButtonStyle} onClick={onStart}>
+        <button type="button" className="btn-pill hero-cta" style={ctaButtonStyle} onClick={onStart}>
           {t.screen1.cta}
         </button>
       </div>

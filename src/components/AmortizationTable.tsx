@@ -166,10 +166,10 @@ export function AmortizationTable({ schedule }: AmortizationTableProps) {
   };
 
   return (
-    <section aria-labelledby="amortization-table-heading" style={containerStyle}>
+    <section aria-labelledby="amortization-table-heading" className="amort-table" style={containerStyle}>
       <h3 id="amortization-table-heading">{t.amortizationTable.heading}</h3>
 
-      <div style={controlsRowStyle}>
+      <div className="amort-table-controls" style={controlsRowStyle}>
         <div role="group" aria-label={t.amortizationTable.viewGroupAriaLabel}>
           <button
             type="button"
@@ -246,7 +246,7 @@ export function AmortizationTable({ schedule }: AmortizationTableProps) {
         </table>
       </div>
 
-      <div style={paginationRowStyle}>
+      <div className="amort-table-pagination" style={paginationRowStyle}>
         <button
           type="button"
           className="btn-pill-outline"

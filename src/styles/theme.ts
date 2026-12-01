@@ -45,6 +45,15 @@ export const COLORS = {
   errorBackground: '#3A1418',
   errorBorder: '#F87171',
   errorTextOnBanner: '#FECACA',
+  /**
+   * Warning/shortfall text and accents drawn DIRECTLY on the navy canvas
+   * (not inside a light risk chip). COLORS.risk.YELLOW.text (#92400E) is
+   * built for the light chip background and is unreadable on navy (~1.9:1);
+   * this light amber reads at ~9.8:1 on #152951 and its stronger sibling is
+   * used for borders, icons and the shortfall stripe.
+   */
+  warningOnDark: '#F5C063',
+  warningTextOnDark: '#F8D48A',
   /** Traffic-light risk indicators — deliberately semantic/universal (red=danger, green=safe), never restyled to the brand accent. Self-contained light-tint chips that read correctly on any page background. */
   risk: {
     GREEN: { background: '#ECFDF5', text: '#065F46', border: '#10B981' },
@@ -84,4 +93,20 @@ export const COLORS = {
 export const FONTS = {
   serif: "'Playfair Display', Georgia, 'Times New Roman', serif",
   sans: "system-ui, -apple-system, 'Segoe UI', sans-serif",
+} as const;
+
+/**
+ * Responsive breakpoints, mobile-first. Mirrored by hand in the mobile block
+ * of global.css (CSS cannot import TS constants) — change both together.
+ *   < md (768px)  -> phone layout (stacked, tabs, bottom-sheet chat)
+ *   >= md         -> the original tablet/desktop layout, untouched
+ */
+export const BREAKPOINTS = {
+  sm: 480,
+  md: 768,
+  lg: 1024,
+} as const;
+
+export const MEDIA = {
+  mobile: `(max-width: ${BREAKPOINTS.md - 1}px)`,
 } as const;

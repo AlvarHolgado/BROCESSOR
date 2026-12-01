@@ -15,6 +15,9 @@ import type { SimulatorInput } from '../types/simulator';
 import { COLORS } from '../styles/theme';
 import { useLanguage } from '../i18n/LanguageContext';
 import { buildSavingsAllocationLines } from '../utils/savingsAllocationText';
+import { useIsMobile } from '../hooks/useMediaQuery';
+import { Disclosure } from './Disclosure';
+import { SavingsSplitBar } from './MobileOfferParts';
 
 export interface InitialContributionCardProps {
   input: SimulatorInput;
@@ -77,13 +80,23 @@ const allocationRowStyle: CSSProperties = {
   fontSize: '0.88rem',
 };
 
+// Light amber: readable straight on the navy card (the old risk.YELLOW.text
+// was a dark brown meant for the light risk chip and failed contrast here).
 const warningStyle: CSSProperties = {
-  color: COLORS.risk.YELLOW.text,
+  color: COLORS.warningTextOnDark,
   fontStyle: 'italic',
+};
+
+// Phone layout: the savings split leads, the itemized lines fold away.
+const mobileCardStyle: CSSProperties = {
+  display: 'flex',
+  flexDirection: 'column',
+  gap: '0.75rem',
 };
 
 export function InitialContributionCard({ input, path, taxBreakdown }: InitialContributionCardProps) {
   const { t, formatters } = useLanguage();
+  const isMobile = useIsMobile();
   // Every euro figure below comes from the engine's whole-euro breakdown, whose total is the sum of these very lines.
   const breakdown = path.contributionBreakdown;
 
@@ -99,10 +112,8 @@ export function InitialContributionCard({ input, path, taxBreakdown }: InitialCo
   // defaulting it to zero.
   const ajdDataMissing = taxBreakdown.ajd.applicable && !taxBreakdown.ajd.dataAvailable;
 
-  return (
-    <div style={cardStyle}>
-      <h4 style={titleStyle}>{t.initialContribution.title}</h4>
-
+  const itemizedLines = (
+    <>
       <div style={rowStyle}>
         <span>{t.initialContribution.ownCapitalLabel}</span>
         <strong>{formatters.currency0.format(breakdown.ownCapital)}</strong>
@@ -160,23 +171,47 @@ export function InitialContributionCard({ input, path, taxBreakdown }: InitialCo
           {t.initialContribution.totalExcludesUnavailableTax}
         </p>
       )}
+    </>
+  );
+
+  const notFinanceableWarning = !path.isFullyFinanceable && (
+    <p role="alert" style={{ color: COLORS.error, fontSize: '0.85rem', margin: '0.3rem 0 0 0' }}>
+      {t.initialContribution.notFullyFinanceableWarning}
+    </p>
+  );
+
+  if (isMobile) {
+    return (
+      <div style={mobileCardStyle}>
+        <SavingsSplitBar path={path} />
+        <p style={{ ...noteStyle, margin: 0 }}>{t.savingsAllocation.note}</p>
+        <Disclosure summary={t.mobile.breakdownToggle} aside={formatters.currency0.format(breakdown.total)}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.2rem' }}>{itemizedLines}</div>
+        </Disclosure>
+        {/* The offer card's ShortfallBanner already states the missing amount; avoid repeating it. */}
+        {breakdown.savingsShortfall === 0 && notFinanceableWarning}
+      </div>
+    );
+  }
+
+  return (
+    <div style={cardStyle}>
+      <h4 style={titleStyle}>{t.initialContribution.title}</h4>
+
+      {itemizedLines}
 
       <div style={allocationBlockStyle} aria-label={t.savingsAllocation.title}>
         <h5 style={allocationTitleStyle}>{t.savingsAllocation.title}</h5>
         {buildSavingsAllocationLines(path, t, formatters).map((line) => (
           <div key={line.label} style={allocationRowStyle}>
             <span>{line.label}</span>
-            <strong style={line.tone === 'warning' ? { color: COLORS.risk.YELLOW.text } : undefined}>{line.value}</strong>
+            <strong style={line.tone === 'warning' ? { color: COLORS.warningTextOnDark } : undefined}>{line.value}</strong>
           </div>
         ))}
         <p style={{ ...noteStyle, margin: '0.3rem 0 0 0' }}>{t.savingsAllocation.note}</p>
       </div>
 
-      {!path.isFullyFinanceable && (
-        <p role="alert" style={{ color: COLORS.error, fontSize: '0.85rem', margin: '0.3rem 0 0 0' }}>
-          {t.initialContribution.notFullyFinanceableWarning}
-        </p>
-      )}
+      {notFinanceableWarning}
     </div>
   );
 }

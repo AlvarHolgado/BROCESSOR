@@ -109,7 +109,7 @@ export function Screen2DebtorData({
       <p style={introStyle}>{capitalizeFirst(introText)}</p>
 
       <QuestionBlock id="question-numberOfHolders" heading={t.screen2.numberOfHoldersHeading}>
-        <div style={holderCountGridStyle}>
+        <div className="holder-count-grid" style={holderCountGridStyle}>
           <CardOptionGroup
             ariaLabel={t.screen2.numberOfHoldersHeading}
             options={HOLDER_COUNT_OPTIONS}

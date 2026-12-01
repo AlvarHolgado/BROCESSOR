@@ -109,15 +109,15 @@ export function Screen0LanguageSelect({ onContinue }: Screen0LanguageSelectProps
   };
 
   return (
-    <div style={pageStyle}>
+    <div className="hero-page" style={pageStyle}>
       <HeroBackdrop />
       <div style={contentStyle}>
-        <h1 style={brandStyle}>{t.common.brand}</h1>
+        <h1 className="hero-brand" style={brandStyle}>{t.common.brand}</h1>
         <div style={brandHighlightBandStyle} aria-hidden="true" />
         <h2 style={titleStyle}>{t.languageSelect.title}</h2>
         <p style={subtitleStyle}>{t.languageSelect.subtitle}</p>
 
-        <div role="group" aria-label={t.languageSelect.title} style={optionsRowStyle}>
+        <div role="group" aria-label={t.languageSelect.title} className="language-options" style={optionsRowStyle}>
           {LANGUAGE_OPTIONS.map((option) => (
             <button
               key={option.code}
@@ -131,7 +131,7 @@ export function Screen0LanguageSelect({ onContinue }: Screen0LanguageSelectProps
           ))}
         </div>
 
-        <button type="button" className="btn-pill" style={ctaButtonStyle} onClick={onContinue}>
+        <button type="button" className="btn-pill hero-cta" style={ctaButtonStyle} onClick={onContinue}>
           {t.languageSelect.cta}
         </button>
       </div>

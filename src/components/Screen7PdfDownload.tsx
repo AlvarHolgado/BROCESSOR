@@ -57,7 +57,7 @@ export function Screen7PdfDownload({ input, output, ccaaName, savedScenariosProp
 
   return (
     <div>
-      <div style={downloadSectionStyle}>
+      <div className="pdf-download-section" style={downloadSectionStyle}>
         <h3 style={downloadTitleStyle}>{t.screen7.downloadTitle}</h3>
         <p style={downloadHelperStyle}>{downloadHelperText}</p>
         <ExportButton input={input} output={output} ccaaName={ccaaName} />

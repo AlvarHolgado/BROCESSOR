@@ -3,26 +3,40 @@
  * the loan term. Hand-rolled inline SVG (viewBox + width:100%) rather than a
  * charting library — the dataset is small (a few hundred points at most) and
  * this avoids pulling in a heavy dependency for a single chart.
+ *
+ * Phones get their own, narrower geometry (CHART_LAYOUTS.mobile): the SVG is
+ * scaled to the screen width, so drawing it at ~360 units instead of 640
+ * keeps axis labels at a readable ~12px instead of shrinking them to ~6px.
  */
 
 import { useMemo } from 'react';
 import type { AmortizationRow } from '../types/simulator';
 import { COLORS } from '../styles/theme';
 import { useLanguage } from '../i18n/LanguageContext';
+import { useIsMobile } from '../hooks/useMediaQuery';
 
 export interface AmortizationChartProps {
   schedule: AmortizationRow[];
 }
 
-const VIEWBOX_WIDTH = 640;
-const VIEWBOX_HEIGHT = 320;
-const PADDING_LEFT = 76;
-const PADDING_RIGHT = 16;
-const PADDING_TOP = 16;
-const PADDING_BOTTOM = 36;
-const INNER_WIDTH = VIEWBOX_WIDTH - PADDING_LEFT - PADDING_RIGHT;
-const INNER_HEIGHT = VIEWBOX_HEIGHT - PADDING_TOP - PADDING_BOTTOM;
-const Y_AXIS_TICK_COUNT = 4;
+interface ChartLayout {
+  width: number;
+  height: number;
+  paddingLeft: number;
+  paddingRight: number;
+  paddingTop: number;
+  paddingBottom: number;
+  fontSize: number;
+  strokeWidth: number;
+  yTickCount: number;
+  /** Year step between x-axis labels for terms over 20 years. */
+  longTermYearStep: number;
+}
+
+const CHART_LAYOUTS: Record<'desktop' | 'mobile', ChartLayout> = {
+  desktop: { width: 640, height: 320, paddingLeft: 76, paddingRight: 16, paddingTop: 16, paddingBottom: 36, fontSize: 11, strokeWidth: 2.5, yTickCount: 4, longTermYearStep: 5 },
+  mobile: { width: 360, height: 240, paddingLeft: 74, paddingRight: 22, paddingTop: 12, paddingBottom: 30, fontSize: 12, strokeWidth: 2.5, yTickCount: 3, longTermYearStep: 10 },
+};
 
 interface ChartPoint {
   month: number;
@@ -47,14 +61,25 @@ function buildChartPoints(schedule: AmortizationRow[]): ChartPoint[] {
   return points;
 }
 
-function yearTickStep(totalYears: number): number {
-  if (totalYears <= 10) return 1;
-  if (totalYears <= 20) return 2;
-  return 5;
+function yearTickStep(totalYears: number, layout: ChartLayout): number {
+  if (totalYears <= 10) return layout === CHART_LAYOUTS.mobile ? 2 : 1;
+  if (totalYears <= 20) return layout === CHART_LAYOUTS.mobile ? 5 : 2;
+  return layout.longTermYearStep;
 }
 
 export function AmortizationChart({ schedule }: AmortizationChartProps) {
   const { t, formatters } = useLanguage();
+  const isMobile = useIsMobile();
+  const layout = isMobile ? CHART_LAYOUTS.mobile : CHART_LAYOUTS.desktop;
+  const VIEWBOX_WIDTH = layout.width;
+  const VIEWBOX_HEIGHT = layout.height;
+  const PADDING_LEFT = layout.paddingLeft;
+  const PADDING_RIGHT = layout.paddingRight;
+  const PADDING_TOP = layout.paddingTop;
+  const PADDING_BOTTOM = layout.paddingBottom;
+  const INNER_WIDTH = VIEWBOX_WIDTH - PADDING_LEFT - PADDING_RIGHT;
+  const INNER_HEIGHT = VIEWBOX_HEIGHT - PADDING_TOP - PADDING_BOTTOM;
+  const Y_AXIS_TICK_COUNT = layout.yTickCount;
   const points = useMemo(() => buildChartPoints(schedule), [schedule]);
 
   if (points.length === 0) {
@@ -73,7 +98,7 @@ export function AmortizationChart({ schedule }: AmortizationChartProps) {
 
   const yTicks = Array.from({ length: Y_AXIS_TICK_COUNT + 1 }, (_, index) => (maxValue / Y_AXIS_TICK_COUNT) * index);
 
-  const tickStep = yearTickStep(totalYears);
+  const tickStep = yearTickStep(totalYears, layout);
   const xTickYears = Array.from(
     { length: Math.floor(totalYears / tickStep) + 1 },
     (_, index) => index * tickStep
@@ -109,7 +134,7 @@ export function AmortizationChart({ schedule }: AmortizationChartProps) {
               y={yScale(tickValue)}
               textAnchor="end"
               dominantBaseline="middle"
-              fontSize={11}
+              fontSize={layout.fontSize}
               fill={COLORS.textSecondary}
             >
               {formatters.currencyCompact1.format(tickValue)}
@@ -123,7 +148,7 @@ export function AmortizationChart({ schedule }: AmortizationChartProps) {
             x={xScale(year * 12)}
             y={VIEWBOX_HEIGHT - PADDING_BOTTOM + 18}
             textAnchor="middle"
-            fontSize={11}
+            fontSize={layout.fontSize}
             fill={COLORS.textSecondary}
           >
             {t.amortizationChart.yearLabel(year)}
@@ -147,11 +172,11 @@ export function AmortizationChart({ schedule }: AmortizationChartProps) {
           strokeWidth={1}
         />
 
-        <polyline points={balancePath} fill="none" stroke={COLORS.chart.principal} strokeWidth={2.5} />
-        <polyline points={interestPath} fill="none" stroke={COLORS.chart.interest} strokeWidth={2.5} />
+        <polyline points={balancePath} fill="none" stroke={COLORS.chart.principal} strokeWidth={layout.strokeWidth} />
+        <polyline points={interestPath} fill="none" stroke={COLORS.chart.interest} strokeWidth={layout.strokeWidth} />
       </svg>
 
-      <figcaption style={{ display: 'flex', gap: '1.25rem', fontSize: '0.8rem', color: COLORS.textSecondary }}>
+      <figcaption style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem 1.25rem', fontSize: isMobile ? '0.85rem' : '0.8rem', color: COLORS.textSecondary }}>
         <LegendItem color={COLORS.chart.principal} label={t.amortizationChart.principalLegend} />
         <LegendItem color={COLORS.chart.interest} label={t.amortizationChart.interestLegend} />
       </figcaption>

@@ -18,7 +18,8 @@ import type { SimulatorFormState } from '../hooks/useSimulator';
 import type { SimulatorInput } from '../types/simulator';
 import type { SimulatorOutput } from '../engine/simulate';
 import { CCAA_OPTIONS } from '../data/ccaaOptions';
-import { COLORS } from '../styles/theme';
+import { COLORS, FONTS, MEDIA } from '../styles/theme';
+import { matchesMediaQuery, useIsMobile } from '../hooks/useMediaQuery';
 import { useLanguage } from '../i18n/LanguageContext';
 import { getCcaaName } from '../i18n/ccaaNames';
 import { generateSimulationPdf } from '../utils/exportPdf';
@@ -96,7 +97,8 @@ const HIGHLIGHT_CLASS = 'chat-highlight-target';
 // width/height element still renders as a perfect circle.
 const launcherStyle: CSSProperties = {
   position: 'fixed',
-  bottom: '1.5rem',
+  // Sits above the wizard's sticky bottom nav (height published by WizardShell) so it never covers the Continue button.
+  bottom: 'calc(var(--wizard-nav-h, 0px) + 1rem)',
   right: '1.5rem',
   zIndex: 40,
   width: '3.5rem',
@@ -309,6 +311,210 @@ const summaryAsideStyle: CSSProperties = {
   borderLeft: `1px solid ${COLORS.hero.subtitleText}22`,
 };
 
+// ---- Phone layout (useIsMobile) -------------------------------------------
+// Three states: a compact guide bar above the wizard's bottom nav (shows
+// the assistant's current question while the form stays visible), a
+// full-screen sheet with Chat/Summary tabs, or just the launcher. Positions
+// use the --wizard-nav-h variable published by WizardShell.
+
+function MobileIcon({ path, color }: { path: string; color: string }) {
+  return (
+    <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+      <path d={path} />
+    </svg>
+  );
+}
+
+const MOBILE_FLOAT_BOTTOM = 'calc(var(--wizard-nav-h, 0px) + 0.6rem)';
+
+const mobileLauncherStyle: CSSProperties = {
+  position: 'fixed',
+  right: '1rem',
+  bottom: MOBILE_FLOAT_BOTTOM,
+  zIndex: 40,
+  width: '3.25rem',
+  height: '3.25rem',
+  padding: 0,
+  fontSize: '1.4rem',
+};
+
+const mobileGuideBarStyle: CSSProperties = {
+  position: 'fixed',
+  left: '0.75rem',
+  right: '0.75rem',
+  bottom: MOBILE_FLOAT_BOTTOM,
+  zIndex: 40,
+  display: 'flex',
+  alignItems: 'center',
+  gap: '0.25rem',
+  padding: '0.35rem 0.35rem 0.35rem 0.5rem',
+  borderRadius: '1rem',
+  backgroundColor: COLORS.hero.backgroundFrom,
+  border: `1px solid ${COLORS.brand.mustard}8c`,
+  boxShadow: '0 10px 28px rgba(2, 8, 20, 0.55)',
+};
+
+const mobileGuideMainButtonStyle: CSSProperties = {
+  flex: 1,
+  minWidth: 0,
+  minHeight: '48px',
+  display: 'flex',
+  alignItems: 'center',
+  gap: '0.6rem',
+  padding: '0.2rem',
+  border: 'none',
+  background: 'none',
+  color: COLORS.brand.white,
+  cursor: 'pointer',
+  fontFamily: FONTS.sans,
+};
+
+const mobileAvatarStyle: CSSProperties = {
+  width: '36px',
+  height: '36px',
+  flex: 'none',
+  borderRadius: '50%',
+  display: 'inline-flex',
+  alignItems: 'center',
+  justifyContent: 'center',
+  backgroundColor: COLORS.brand.mustardTint,
+  border: `1.5px solid ${COLORS.brand.mustard}`,
+  color: COLORS.brand.mustard,
+  fontFamily: FONTS.serif,
+  fontWeight: 700,
+  fontSize: '1rem',
+};
+
+const mobileGuideLabelStyle: CSSProperties = {
+  fontSize: '0.7rem',
+  fontWeight: 700,
+  letterSpacing: '0.05em',
+  textTransform: 'uppercase',
+  color: COLORS.hero.subtitleText,
+};
+
+const mobileGuideTextStyle: CSSProperties = {
+  fontSize: '0.9rem',
+  lineHeight: 1.35,
+  color: COLORS.brand.white,
+  display: '-webkit-box',
+  WebkitLineClamp: 2,
+  WebkitBoxOrient: 'vertical',
+  overflow: 'hidden',
+};
+
+const mobileGuideIconStyle: CSSProperties = {
+  width: '40px',
+  height: '40px',
+  flex: 'none',
+  marginLeft: 'auto',
+  borderRadius: '50%',
+  display: 'inline-flex',
+  alignItems: 'center',
+  justifyContent: 'center',
+  backgroundColor: COLORS.brand.mustardTint,
+};
+
+const mobileGuideCloseStyle: CSSProperties = {
+  width: '44px',
+  height: '44px',
+  flex: 'none',
+  border: 'none',
+  borderRadius: '50%',
+  background: 'none',
+  display: 'inline-flex',
+  alignItems: 'center',
+  justifyContent: 'center',
+  cursor: 'pointer',
+};
+
+const mobileSheetStyle: CSSProperties = {
+  position: 'fixed',
+  left: 0,
+  right: 0,
+  zIndex: 60,
+  display: 'flex',
+  flexDirection: 'column',
+  overflow: 'hidden',
+  backgroundColor: COLORS.hero.backgroundFrom,
+};
+
+const mobileSheetHeaderStyle: CSSProperties = {
+  backgroundColor: COLORS.hero.backgroundTo,
+  borderBottom: `1px solid ${COLORS.hero.subtitleText}22`,
+  paddingTop: 'env(safe-area-inset-top)',
+};
+
+const mobileSheetTitleRowStyle: CSSProperties = {
+  display: 'flex',
+  alignItems: 'center',
+  justifyContent: 'space-between',
+  gap: '0.5rem',
+  padding: '0.5rem 0.35rem 0.25rem 1rem',
+};
+
+const mobileHeaderButtonStyle: CSSProperties = {
+  width: '44px',
+  height: '44px',
+  border: 'none',
+  borderRadius: '50%',
+  background: 'none',
+  display: 'inline-flex',
+  alignItems: 'center',
+  justifyContent: 'center',
+  cursor: 'pointer',
+};
+
+function mobileTabStyle(selected: boolean): CSSProperties {
+  return {
+    flex: 1,
+    minHeight: '44px',
+    border: 'none',
+    borderBottom: `3px solid ${selected ? COLORS.brand.mustard : 'transparent'}`,
+    background: 'none',
+    color: selected ? COLORS.brand.white : COLORS.hero.subtitleText,
+    fontSize: '0.95rem',
+    fontWeight: selected ? 700 : 600,
+    fontFamily: FONTS.sans,
+    cursor: 'pointer',
+  };
+}
+
+const mobileInputRowStyle: CSSProperties = {
+  ...inputRowStyle,
+  alignItems: 'center',
+  padding: '0.6rem 0.75rem calc(0.6rem + env(safe-area-inset-bottom))',
+};
+
+// 16px minimum: anything smaller makes iOS Safari zoom the page when the field gets focus.
+const mobileInputStyle: CSSProperties = {
+  fontSize: '16px',
+  minHeight: '46px',
+  borderRadius: '999px',
+  padding: '0 1rem',
+  minWidth: 0,
+};
+
+const mobileSendButtonStyle: CSSProperties = {
+  width: '46px',
+  height: '46px',
+  flex: 'none',
+  padding: 0,
+};
+
+const mobileSecondaryButtonStyle: CSSProperties = {
+  flex: 1,
+  minHeight: '46px',
+  borderRadius: '999px',
+  border: `1.5px solid ${COLORS.brand.mustard}99`,
+  background: 'none',
+  color: COLORS.brand.mustard,
+  fontSize: '0.95rem',
+  fontWeight: 700,
+  fontFamily: FONTS.sans,
+  cursor: 'pointer',
+};
+
 export function ChatAssistant({
   values,
   setField,
@@ -325,7 +531,12 @@ export function ChatAssistant({
   ccaaName,
 }: ChatAssistantProps) {
   const { t, language } = useLanguage();
-  const [isOpen, setIsOpen] = useState(true);
+  const isMobile = useIsMobile();
+  // Phones start with the compact guide bar (the form stays visible); desktop keeps the open floating panel.
+  const [isOpen, setIsOpen] = useState(() => !matchesMediaQuery(MEDIA.mobile));
+  const [isGuiding, setIsGuiding] = useState(() => matchesMediaQuery(MEDIA.mobile));
+  const [mobileTab, setMobileTab] = useState<'chat' | 'summary'>('chat');
+  const [visualViewportBox, setVisualViewportBox] = useState<{ height: number; offsetTop: number } | null>(null);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [isTyping, setIsTyping] = useState(false);
   const [inputText, setInputText] = useState('');
@@ -342,6 +553,10 @@ export function ChatAssistant({
   const messagesEndRef = useRef<HTMLDivElement | null>(null);
   const currentStepRef = useRef(currentStep);
   currentStepRef.current = currentStep;
+  // Phone bottom sheet open = it covers the form, so scrolling/highlighting a field behind it is pointless.
+  const mobileSheetOpen = isMobile && isOpen && !isGuiding;
+  const mobileSheetOpenRef = useRef(mobileSheetOpen);
+  mobileSheetOpenRef.current = mobileSheetOpen;
   /**
    * FIFO queue backing simulateTypingThen — see its own comment below for
    * why a shared queue (rather than one independent setTimeout per call) is
@@ -477,7 +692,7 @@ export function ChatAssistant({
         onNavigateToStep(targetStep as 2 | 3);
       }
       const targetId = getScrollTargetId(question);
-      if (!targetId) {
+      if (!targetId || mobileSheetOpenRef.current) {
         return;
       }
       window.setTimeout(
@@ -600,24 +815,67 @@ export function ChatAssistant({
   }, [messages, isTyping]);
 
   // Full-screen mode: Esc returns to the normal view, the page behind stops scrolling, and the input gets focus.
+  // The phone bottom sheet behaves the same way (Esc shrinks it to the guide bar) but does not
+  // auto-focus the input: on a phone that would pop the keyboard over the conversation.
+  const coversPage = isMobile ? mobileSheetOpen : isExpanded;
   useEffect(() => {
-    if (!isExpanded) {
+    if (!coversPage) {
       return;
     }
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
-        setIsExpanded(false);
+        if (isMobile) {
+          setIsGuiding(true);
+        } else {
+          setIsExpanded(false);
+        }
       }
     };
     window.addEventListener('keydown', onKeyDown);
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
-    inputRef.current?.focus();
+    if (!isMobile) {
+      inputRef.current?.focus();
+    }
     return () => {
       window.removeEventListener('keydown', onKeyDown);
       document.body.style.overflow = previousOverflow;
     };
-  }, [isExpanded]);
+  }, [coversPage, isMobile]);
+
+  // Phone sheet: follow the *visual* viewport so the on-screen keyboard never covers the input row
+  // (iOS Safari overlays the keyboard on fixed elements instead of resizing the layout viewport).
+  useEffect(() => {
+    const viewport = typeof window !== 'undefined' ? window.visualViewport : null;
+    if (!mobileSheetOpen || !viewport) {
+      return;
+    }
+    const update = () => setVisualViewportBox({ height: viewport.height, offsetTop: viewport.offsetTop });
+    update();
+    viewport.addEventListener('resize', update);
+    viewport.addEventListener('scroll', update);
+    return () => {
+      viewport.removeEventListener('resize', update);
+      viewport.removeEventListener('scroll', update);
+      setVisualViewportBox(null);
+    };
+  }, [mobileSheetOpen]);
+
+  // Results screens (4-7) need every pixel for the figures: on a phone the guide bar folds
+  // into the round launcher once the user reaches them (one tap brings the chat back).
+  const reachedResults = currentStep >= 4;
+  useEffect(() => {
+    if (isMobile && reachedResults) {
+      setIsGuiding(false);
+    }
+  }, [isMobile, reachedResults]);
+
+  // Opening the sheet (or returning to its chat tab) lands on the latest message.
+  useEffect(() => {
+    if (mobileSheetOpen && mobileTab === 'chat') {
+      messagesEndRef.current?.scrollIntoView({ block: 'end' });
+    }
+  }, [mobileSheetOpen, mobileTab]);
 
   const applyAnswer = useCallback(
     (answer: Extract<ReturnType<typeof resolveAnswer>, { success: true }>) => {
@@ -811,6 +1069,162 @@ export function ChatAssistant({
     focusQuestion,
     onNavigateToStep,
   ]);
+
+  if (isMobile) {
+    const latestQuestion =
+      [...messages].reverse().find((message) => message.sender === 'assistant' && message.kind === 'question') ??
+      [...messages].reverse().find((message) => message.sender === 'assistant');
+
+    if (isGuiding) {
+      const openSheet = () => {
+        setIsGuiding(false);
+        setIsOpen(true);
+        setMobileTab('chat');
+      };
+      return (
+        <div style={mobileGuideBarStyle} role="region" aria-label={t.chat.headerTitle}>
+          <button type="button" style={mobileGuideMainButtonStyle} onClick={openSheet} aria-label={t.mobile.chatGuideReopenAria}>
+            <span style={mobileAvatarStyle} aria-hidden="true">
+              {t.chat.assistantName.charAt(0)}
+            </span>
+            <span style={{ display: 'flex', flexDirection: 'column', gap: '0.1rem', minWidth: 0, textAlign: 'left' }}>
+              <span style={mobileGuideLabelStyle}>{t.chat.assistantName}</span>
+              <span style={mobileGuideTextStyle}>{isTyping ? t.chat.typingLabel : latestQuestion?.text ?? t.mobile.chatGuideFallback}</span>
+            </span>
+            <span style={mobileGuideIconStyle} aria-hidden="true">
+              <MobileIcon path="M6 15l6-6 6 6" color={COLORS.brand.mustard} />
+            </span>
+          </button>
+          <button type="button" style={mobileGuideCloseStyle} onClick={() => setIsGuiding(false)} aria-label={t.chat.minimizeAria}>
+            <MobileIcon path="M6 6l12 12M18 6L6 18" color={COLORS.hero.subtitleText} />
+          </button>
+        </div>
+      );
+    }
+
+    if (!isOpen) {
+      return (
+        <button
+          type="button"
+          className="btn-pill"
+          style={mobileLauncherStyle}
+          onClick={() => {
+            setIsOpen(true);
+            setMobileTab('chat');
+          }}
+          aria-label={t.chat.launcherAria}
+        >
+          💬
+        </button>
+      );
+    }
+
+    const sheetStyle: CSSProperties = {
+      ...mobileSheetStyle,
+      top: visualViewportBox ? `${visualViewportBox.offsetTop}px` : 0,
+      height: visualViewportBox ? `${visualViewportBox.height}px` : '100dvh',
+    };
+
+    return (
+      <div style={sheetStyle} role="dialog" aria-modal="true" aria-label={t.chat.headerTitle}>
+        <div style={mobileSheetHeaderStyle}>
+          <div style={mobileSheetTitleRowStyle}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', minWidth: 0 }}>
+              <span style={mobileAvatarStyle} aria-hidden="true">
+                {t.chat.assistantName.charAt(0)}
+              </span>
+              <p style={{ ...headerTitleStyle, fontSize: '1rem' }}>{t.chat.headerTitle}</p>
+            </div>
+            <div style={{ display: 'flex' }}>
+              <button type="button" style={mobileHeaderButtonStyle} onClick={() => setIsGuiding(true)} aria-label={t.mobile.chatShowForm} title={t.mobile.chatShowForm}>
+                <MobileIcon path="M6 9l6 6 6-6" color={COLORS.hero.subtitleText} />
+              </button>
+              <button type="button" style={mobileHeaderButtonStyle} onClick={() => setIsOpen(false)} aria-label={t.mobile.chatCloseAria} title={t.mobile.chatCloseAria}>
+                <MobileIcon path="M6 6l12 12M18 6L6 18" color={COLORS.hero.subtitleText} />
+              </button>
+            </div>
+          </div>
+          <div role="tablist" aria-label={t.mobile.chatTabsAria} style={{ display: 'flex', padding: '0 0.75rem' }}>
+            {(['chat', 'summary'] as const).map((tab) => (
+              <button
+                key={tab}
+                type="button"
+                role="tab"
+                aria-selected={mobileTab === tab}
+                style={mobileTabStyle(mobileTab === tab)}
+                onClick={() => setMobileTab(tab)}
+              >
+                {tab === 'chat' ? t.mobile.chatTabChat : t.mobile.chatTabSummary}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {mobileTab === 'summary' ? (
+          <>
+            <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', padding: '1rem' }}>
+              <ChatSummary values={values} output={output} ccaaName={ccaaName} />
+            </div>
+            <div style={mobileInputRowStyle}>
+              <button type="button" style={mobileSecondaryButtonStyle} onClick={() => setMobileTab('chat')}>
+                {t.mobile.backToChat}
+              </button>
+            </div>
+          </>
+        ) : (
+          <>
+            <p style={{ ...hintStyle, padding: '0.6rem 1rem 0', fontSize: '0.78rem' }}>{t.chat.restartHint(numberOfHolders)}</p>
+            <div style={{ ...messagesStyle, gap: '0.75rem', overscrollBehavior: 'contain' }}>
+              {messages.map((message, index) => {
+                const showSpeaker = index === 0 || messages[index - 1].sender !== message.sender;
+                return (
+                  <div key={message.id} style={{ ...messageRowStyle(message.sender, true), maxWidth: '90%' }}>
+                    {showSpeaker && (
+                      <span style={speakerLabelStyle}>{message.sender === 'assistant' ? t.chat.assistantName : t.chat.userLabel}</span>
+                    )}
+                    <div style={bubbleStyle(message.sender, message.kind, true)}>
+                      {message.lead && <span style={leadStyle}>{message.lead}</span>}
+                      <span style={message.kind === 'question' && message.sender === 'assistant' ? { fontWeight: 600 } : undefined}>{message.text}</span>
+                    </div>
+                  </div>
+                );
+              })}
+              {isTyping && <div style={{ ...typingBubbleStyle, alignSelf: 'flex-start' }}>{t.chat.typingLabel}</div>}
+              <div ref={messagesEndRef} />
+            </div>
+            <div style={mobileInputRowStyle}>
+              <input
+                ref={inputRef}
+                type="text"
+                enterKeyHint="send"
+                style={{ ...inputStyle, ...mobileInputStyle, opacity: isTyping ? 0.6 : 1 }}
+                value={inputText}
+                onChange={(event) => setInputText(event.target.value)}
+                onKeyDown={(event) => {
+                  if (event.key === 'Enter') {
+                    handleSend();
+                  }
+                }}
+                placeholder={t.chat.inputPlaceholder}
+                aria-label={t.chat.inputAriaLabel}
+                disabled={isTyping}
+              />
+              <button
+                type="button"
+                className="btn-pill"
+                style={{ ...mobileSendButtonStyle, opacity: isTyping ? 0.6 : 1 }}
+                onClick={handleSend}
+                disabled={isTyping}
+                aria-label={t.chat.sendCta}
+              >
+                <MobileIcon path="M5 12h13M13 6l6 6-6 6" color="#FFFFFF" />
+              </button>
+            </div>
+          </>
+        )}
+      </div>
+    );
+  }
 
   if (!isOpen) {
     return (

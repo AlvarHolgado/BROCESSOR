@@ -16,6 +16,7 @@ import { COLORS } from '../styles/theme';
 import { useLanguage } from '../i18n/LanguageContext';
 import type { Dictionary } from '../i18n/dictionaries/ca';
 import type { Formatters } from '../i18n/formatters';
+import { Disclosure } from './Disclosure';
 
 export function formatRate(path: MortgagePathResult, t: Dictionary, formatters: Formatters): string {
   if (!path.rate.dataAvailable || path.rate.tin === null) {
@@ -314,9 +315,37 @@ const strategyListStyle: CSSProperties = {
  * the engine's brokerStrategy output by buildBrokerStrategyText, shared with
  * the PDF so both say exactly the same thing.
  */
-export function BrokerStrategyCard({ output }: { output: SimulatorOutput }) {
+export function BrokerStrategyCard({ output, collapsible = false }: { output: SimulatorOutput; collapsible?: boolean }) {
   const { t, formatters } = useLanguage();
   const text = buildBrokerStrategyText(output, t, formatters);
+
+  // Phone layout: the strategy title and its "why" stay visible; the
+  // structure paragraphs and the condition list fold into a disclosure.
+  if (collapsible) {
+    const [why, ...rest] = text.paragraphs;
+    return (
+      <div style={{ ...strategyCardStyle, padding: '0.85rem 0.9rem', gap: '0.55rem' }}>
+        <h4 style={differentialTitleStyle}>{text.title}</h4>
+        {why && <p style={{ margin: 0, fontSize: '0.92rem', lineHeight: 1.5, color: COLORS.textPrimary }}>{why}</p>}
+        {(rest.length > 0 || text.conditions.length > 0) && (
+          <Disclosure summary={t.mobile.strategyDetailsToggle}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.55rem' }}>
+              {rest.map((paragraph) => (
+                <p key={paragraph} style={{ margin: 0, fontSize: '0.9rem', lineHeight: 1.5, color: COLORS.textPrimary }}>
+                  {paragraph}
+                </p>
+              ))}
+              <ul style={strategyListStyle}>
+                {text.conditions.map((condition) => (
+                  <li key={condition}>{condition}</li>
+                ))}
+              </ul>
+            </div>
+          </Disclosure>
+        )}
+      </div>
+    );
+  }
 
   return (
     <div style={strategyCardStyle}>
@@ -351,7 +380,8 @@ function toneColor(tone: ReturnType<typeof deltaTone>): string {
     return COLORS.brand.mustard;
   }
   if (tone === 'worse') {
-    return COLORS.risk.RED.text;
+    // COLORS.error (light red) — risk.RED.text is a dark red built for the light risk chip and is unreadable on navy.
+    return COLORS.error;
   }
   return COLORS.textSecondary;
 }
@@ -386,14 +416,23 @@ function DifferentialRow({
  * broker advantage for this mortgage type, an honest note saying so instead
  * of implying an improvement that isn't there.
  */
-export function PricingDifferentialCard({ differential }: { differential: PricingDifferentialResult }) {
+export function PricingDifferentialCard({
+  differential,
+  embedded = false,
+}: {
+  differential: PricingDifferentialResult;
+  /** Inside a Disclosure (phone layout): no own border/padding and no title — the disclosure header already carries it. */
+  embedded?: boolean;
+}) {
   const { t, formatters } = useLanguage();
   const d = t.offerCard.differential;
+  const cardStyle: CSSProperties = embedded ? { ...differentialCardStyle, border: 'none', padding: 0 } : differentialCardStyle;
+  const title = embedded ? null : <h4 style={differentialTitleStyle}>{d.title}</h4>;
 
   if (!differential.baselineChannel) {
     return (
-      <div style={differentialCardStyle}>
-        <h4 style={differentialTitleStyle}>{d.title}</h4>
+      <div style={cardStyle}>
+        {title}
         <p style={differentialNoteStyle}>{d.noBaselineNote}</p>
       </div>
     );
@@ -403,8 +442,8 @@ export function PricingDifferentialCard({ differential }: { differential: Pricin
   const formatCurrencyDelta = (value: number) => `${value > 0 ? '+' : ''}${formatters.currency0.format(value)}`;
 
   return (
-    <div style={differentialCardStyle}>
-      <h4 style={differentialTitleStyle}>{d.title}</h4>
+    <div style={cardStyle}>
+      {title}
       <p style={differentialBaselineStyle}>{d.baselineLabel(t.offerCard.pathLabels[differential.baselineChannel])}</p>
 
       {differential.tinDeltaPercentagePoints !== null && (

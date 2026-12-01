@@ -76,10 +76,10 @@ export function Screen8Closing({ numberOfHolders, onRestart }: Screen8ClosingPro
   const { t } = useLanguage();
 
   return (
-    <div style={pageStyle}>
+    <div className="hero-page" style={pageStyle}>
       <HeroBackdrop />
       <div style={contentStyle}>
-        <h1 style={brandStyle}>{t.common.brand}</h1>
+        <h1 className="hero-brand" style={brandStyle}>{t.common.brand}</h1>
         <div style={brandHighlightBandStyle} aria-hidden="true" />
         <p style={thankYouStyle}>{t.screen8.thankYou(numberOfHolders)}</p>
         <button type="button" className="btn-pill" style={restartButtonStyle} onClick={onRestart}>
